@@ -27,10 +27,36 @@ pipeline {
             }
         }
 
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner'
+
+                    withSonarQubeEnv('SonarQubeLocal') {
+                        sh """
+                            ${scannerHome}/bin/sonar-scanner \
+                            -Dsonar.projectKey=api-notas \
+                            -Dsonar.projectName='API de notas' \
+                            -Dsonar.sources=src \
+                            -Dsonar.tests=tests \
+                            -Dsonar.test.inclusions=**/*.test.js \
+                            -Dsonar.exclusions=**/node_modules/**
+                        """
+                    }
+                }
+            }
+        }
+
         stage('Build Docker Image') {
             steps {
                 echo 'Construyendo la imagen Docker'
                 sh 'docker build -t mbadaldesortes/api-notas:1.0 .'
+            }
+        }
+
+        stage('Security Analysis') {
+            steps {
+                echo 'Analisis de seguridad pendiente de integrar Trivy'
             }
         }
 
@@ -60,12 +86,6 @@ pipeline {
                         docker push mbadaldesortes/api-notas:1.0
                     '''
                 }
-            }
-        }
-
-        stage('Security Analysis') {
-            steps {
-                echo 'Realizando el analisis de seguridad'
             }
         }
     }
