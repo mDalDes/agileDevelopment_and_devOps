@@ -54,9 +54,19 @@ pipeline {
             }
         }
 
-        stage('Security Analysis') {
+       stage('Security Analysis') {
             steps {
-                echo 'Analisis de seguridad pendiente de integrar Trivy'
+                echo 'Analizando vulnerabilidades con Trivy'
+
+                sh '''
+                    trivy image \
+                        --image-src docker \
+                        --scanners vuln \
+                        --severity HIGH,CRITICAL \
+                        --exit-code 0 \
+                        --no-progress \
+                        mbadaldesortes/api-notas:1.0
+                '''
             }
         }
 
