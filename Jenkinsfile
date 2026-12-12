@@ -3,27 +3,29 @@ pipeline {
     agent any
 
     stages {
+
         stage('Checkout') {
             steps {
                 echo 'Obteniendo el codigo del repositorio'
+                checkout scm
             }
         }
 
         stage('Install Dependencies') {
             steps {
-                bat 'npm.cmd ci'
+                sh 'npm ci'
             }
         }
 
         stage('Run Tests') {
             steps {
-                bat 'npm.cmd test'
+                sh 'npm test'
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                bat 'docker --context desktop-linux version'
+                sh 'docker version'
             }
         }
 
