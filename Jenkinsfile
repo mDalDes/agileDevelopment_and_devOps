@@ -25,7 +25,7 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                sh 'docker version'
+                sh 'docker build -t mbadaldesortes/api-notas:1.0 .'
             }
         }
 
