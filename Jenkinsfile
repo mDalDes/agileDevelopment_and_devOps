@@ -23,7 +23,7 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                echo 'Preparando la imagen Docker'
+                bat 'docker version'
             }
         }
 
