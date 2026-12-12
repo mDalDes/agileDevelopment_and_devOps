@@ -29,13 +29,13 @@ jobs:
           cache: npm
 
       - name: Instalar dependencias
-        shell: pwsh
+        shell: powershell
         run: |
           npm.cmd ci
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Ejecutar tests
-        shell: pwsh
+        shell: powershell
         run: |
           npm.cmd test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -59,13 +59,13 @@ jobs:
             -Dsonar.qualitygate.timeout=300
 
       - name: Construir imagen Docker
-        shell: pwsh
+        shell: powershell
         run: |
           docker build -t mbadaldesortes/api-notas:1.0 .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Análisis de seguridad con Trivy
-        shell: pwsh
+        shell: powershell
         run: |
           & "C:\tools\trivy\trivy.exe" image `
             --image-src docker `
@@ -85,7 +85,7 @@ jobs:
 
       - name: Publicar imagen en Docker Hub
         if: github.ref == 'refs/heads/main'
-        shell: pwsh
+        shell: powershell
         run: |
           docker push mbadaldesortes/api-notas:1.0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
