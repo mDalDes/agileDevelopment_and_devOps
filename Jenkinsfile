@@ -2,6 +2,10 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout(true)
+    }
+
     stages {
 
         stage('Checkout') {
@@ -25,6 +29,7 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
+                echo 'Construyendo la imagen Docker'
                 sh 'docker build -t mbadaldesortes/api-notas:1.0 .'
             }
         }
@@ -32,6 +37,29 @@ pipeline {
         stage('Push to Docker Hub') {
             steps {
                 echo 'Publicando la imagen en Docker Hub'
+
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKERHUB_USERNAME',
+                        passwordVariable: 'DOCKERHUB_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        set -eu
+
+                        export DOCKER_CONFIG=$(mktemp -d)
+
+                        trap 'docker logout >/dev/null 2>&1 || true; rm -rf "$DOCKER_CONFIG"' EXIT
+
+                        echo "$DOCKERHUB_TOKEN" | docker login \
+                            --username "$DOCKERHUB_USERNAME" \
+                            --password-stdin
+
+                        docker push mbadaldesortes/api-notas:1.0
+                    '''
+                }
             }
         }
 
