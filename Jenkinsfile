@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -10,13 +11,13 @@ pipeline {
 
         stage('Install Dependencies') {
             steps {
-                echo 'Preparando las dependencias de Node.js'
+                bat 'npm.cmd ci'
             }
         }
 
         stage('Run Tests') {
             steps {
-                echo 'Ejecutando los tests automatizados'
+                bat 'npm.cmd test'
             }
         }
 
