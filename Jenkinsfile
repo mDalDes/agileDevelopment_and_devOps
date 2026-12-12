@@ -23,7 +23,7 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                bat 'docker version'
+                bat 'docker --context desktop-linux version'
             }
         }
 
