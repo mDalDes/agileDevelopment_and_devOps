@@ -1,0 +1,91 @@
+name: Pipeline CI/CD - API de notas
+
+on:
+  push:
+    branches:
+      - github-actions
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-security-publish:
+    name: CI/CD API de notas
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Instalar dependencias
+        shell: powershell
+        run: |
+          npm.cmd ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Ejecutar tests
+        shell: powershell
+        run: |
+          npm.cmd test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Análisis con SonarQube
+        if: github.ref == 'refs/heads/main'
+        uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: http://localhost:9000
+        with:
+          skipSignatureVerification: true
+          args: >-
+            -Dsonar.projectKey=api-notas
+            "-Dsonar.projectName=API de notas"
+            -Dsonar.sources=src
+            -Dsonar.tests=tests
+            -Dsonar.test.inclusions=**/*.test.js
+            -Dsonar.exclusions=**/node_modules/**
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+
+      - name: Construir imagen Docker
+        shell: powershell
+        run: |
+          docker build -t mbadaldesortes/api-notas:1.0 .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Análisis de seguridad con Trivy
+        shell: powershell
+        run: |
+          & "C:\tools\trivy\trivy.exe" image `
+            --image-src docker `
+            --scanners vuln `
+            --severity HIGH,CRITICAL `
+            --exit-code 0 `
+            --no-progress `
+            mbadaldesortes/api-notas:1.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Iniciar sesión en Docker Hub
+        if: github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Publicar imagen en Docker Hub
+        if: github.ref == 'refs/heads/main'
+        shell: powershell
+        run: |
+          docker push mbadaldesortes/api-notas:1.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
